@@ -6,7 +6,8 @@ Kendi Metin2 sunucumuzda oyunculara sunulan resmi bir özellik.
 
 ## Mimari Not
 - Server (C++) ve client (Python) entegrasyonundan **önce**, uygulamanın kendi penceresi ve kontrol arayüzü olan (butonlar, metin seçimi, koordinat girişi, 3 slot item filtresi, uyarı/log alanı vb.) bir **masaüstü programı** olarak geliştirilecek.
-- Çekirdek simülasyon ve oto av mantığı, arayüzden ve ilerideki server/client entegrasyonundan ayrı katmanda tutulacak.
+- **Arayüz tercihi (güncel):** Harita simülasyonu atlandı. `tkinter`/`ttk` ile bağımsız masaüstü kontrol arayüzü (ekstra bağımlılık yok), JSON ayar kaydı (`config.json`) ve resmi sunucu/oyun içi IPC bağlantısı için soyut `AutoHuntBackend` arayüzü oluşturulacak.
+- Ekran okuma, görüntü tanıma, fare/klavye taklidi ve bellek okuma **hiçbir katmanda** yer almayacak.
 
 ## İstenenler
 1. Koordinat: Karakterin ve metinlerin (x, y) konumu görünsün.
