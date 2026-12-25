@@ -242,6 +242,7 @@ class AutoHuntConfig:
     """Oyuncunun oto av ayarları (client <-> server paket yüküne eşlenecek)."""
 
     enabled: bool = False
+    selected_map_code: str = "metin2_map_a1"
     selected_metin_vnums: set[int] = field(default_factory=set)
     item_filter: ItemFilter = field(default_factory=ItemFilter)
     waypoints: list[Waypoint] = field(default_factory=list)
