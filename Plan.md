@@ -6,7 +6,7 @@ Kendi Metin2 sunucumuzda oyunculara sunulan resmi bir özellik.
 
 ## Mimari Not
 - Server (C++) ve client (Python) entegrasyonundan **önce**, uygulamanın kendi penceresi ve kontrol arayüzü olan (butonlar, metin seçimi, koordinat girişi, 3 slot item filtresi, uyarı/log alanı vb.) bir **masaüstü programı** olarak geliştirilecek.
-- **Arayüz tercihi (güncel):** Harita simülasyonu atlandı. `tkinter`/`ttk` ile bağımsız masaüstü kontrol arayüzü (ekstra bağımlılık yok), JSON ayar kaydı (`config.json`) ve resmi sunucu/oyun içi IPC bağlantısı için soyut `AutoHuntBackend` arayüzü oluşturulacak.
+- **Arayüz tercihi (güncel):** Harita simülasyonu atlandı. `tkinter`/`ttk` ile bağımsız masaüstü kontrol arayüzü (ekstra bağımlılık yok), JSON ayar kaydı (`config.json`) ve `127.0.0.1` loopback TCP (`JSON-lines`) üzerinden game server C++ modülüne bağlanan `ServerBackend` oluşturuldu.
 - Ekran okuma, görüntü tanıma, fare/klavye taklidi ve bellek okuma **hiçbir katmanda** yer almayacak.
 
 ## İstenenler

@@ -15,6 +15,7 @@ from src.backend import AutoHuntBackend, GameSnapshot, LocalStubBackend
 from src.config_store import DEFAULT_CONFIG_PATH, load_config, save_config
 from src.game_data import ITEM_PROTOS, METIN_PROTOS, find_metin_vnums_by_name
 from src.models import AutoHuntConfig, ItemFilter, Vec2, Waypoint
+from src.server_backend import DEFAULT_HOST, DEFAULT_PORT, ServerBackend
 
 
 EMPTY_SLOT_LABEL = "(Boş)"
@@ -50,8 +51,8 @@ class AutoHuntDesktopApp(tk.Tk):
         self.config_data: AutoHuntConfig = load_config(self.config_path)
 
         self.title("Metin2 Oto Av — Kontrol Paneli")
-        self.geometry("920x660")
-        self.minsize(820, 580)
+        self.geometry("960x720")
+        self.minsize(840, 620)
 
         self._metin_vars: dict[int, tk.BooleanVar] = {}
         self._filter_vars: list[tk.StringVar] = []
@@ -114,6 +115,43 @@ class AutoHuntDesktopApp(tk.Tk):
         self.warning_var = tk.StringVar(value="")
         self.warning_label = ttk.Label(root_frame, textvariable=self.warning_var, style="Warn.TLabel")
         self.warning_label.pack(fill=tk.X, pady=(0, 6))
+
+        # Yerel sunucu bağlantı çubuğu (127.0.0.1)
+        conn_bar = ttk.Labelframe(
+            root_frame,
+            text="Yerel Game Server Bağlantısı (127.0.0.1)",
+            padding=6,
+            style="Section.TLabelframe",
+        )
+        conn_bar.pack(fill=tk.X, pady=(0, 8))
+
+        ttk.Label(conn_bar, text="Host:").pack(side=tk.LEFT)
+        self.host_var = tk.StringVar(value=DEFAULT_HOST)
+        ttk.Entry(conn_bar, textvariable=self.host_var, width=13).pack(
+            side=tk.LEFT, padx=(3, 8)
+        )
+        ttk.Label(conn_bar, text="Port:").pack(side=tk.LEFT)
+        self.port_var = tk.StringVar(value=str(DEFAULT_PORT))
+        ttk.Entry(conn_bar, textvariable=self.port_var, width=7).pack(
+            side=tk.LEFT, padx=(3, 8)
+        )
+        ttk.Label(conn_bar, text="Karakter:").pack(side=tk.LEFT)
+        self.player_name_var = tk.StringVar(value="")
+        ttk.Entry(conn_bar, textvariable=self.player_name_var, width=14).pack(
+            side=tk.LEFT, padx=(3, 8)
+        )
+        ttk.Label(conn_bar, text="Token:").pack(side=tk.LEFT)
+        self.token_var = tk.StringVar(value="")
+        ttk.Entry(conn_bar, textvariable=self.token_var, width=12, show="*").pack(
+            side=tk.LEFT, padx=(3, 8)
+        )
+        self.connect_btn = ttk.Button(
+            conn_bar, text="Sunucuya Bağlan", command=self._on_connect_server
+        )
+        self.connect_btn.pack(side=tk.LEFT, padx=(0, 6))
+        ttk.Button(conn_bar, text="Yerel Mod", command=self._on_use_local_mode).pack(
+            side=tk.LEFT
+        )
 
         # Orta 2 sütunlu alan
         columns = ttk.Frame(root_frame)
@@ -369,6 +407,44 @@ class AutoHuntDesktopApp(tk.Tk):
         self.backend.update_config(self.config_data)
         self._log("Tüm devriye noktaları temizlendi.")
 
+    def _on_connect_server(self) -> None:
+        host = self.host_var.get().strip() or DEFAULT_HOST
+        try:
+            port = int(self.port_var.get().strip())
+        except ValueError:
+            messagebox.showwarning("Geçersiz Port", "Lütfen 1-65535 arası geçerli bir port girin.")
+            return
+        player_name = self.player_name_var.get().strip()
+        token = self.token_var.get()
+        try:
+            server_backend = ServerBackend(
+                host=host,
+                port=port,
+                player_name=player_name,
+                auth_token=token,
+                timeout_sec=0.35,
+            )
+        except ValueError as exc:
+            messagebox.showwarning("Bağlantı Ayarı Hatası", str(exc))
+            return
+
+        self.backend = server_backend
+        self.config_data.enabled = False
+        self._set_running_ui(False)
+        snap = self.backend.get_snapshot()
+        self._render_snapshot(snap)
+        if snap.connected:
+            self._log(f"Sunucuya bağlanıldı: {host}:{port} ({snap.map_name})")
+        else:
+            self._log(f"Sunucuya ulaşılamadı ({host}:{port}): {snap.last_message}")
+
+    def _on_use_local_mode(self) -> None:
+        self.backend = LocalStubBackend()
+        self.config_data.enabled = False
+        self._set_running_ui(False)
+        self.backend.update_config(self.config_data)
+        self._log("Yerel arayüz moduna geçildi.")
+
     def _on_toggle(self) -> None:
         self._sync_config_from_widgets()
         if self.config_data.enabled:
@@ -418,8 +494,10 @@ class AutoHuntDesktopApp(tk.Tk):
         self.after(REFRESH_INTERVAL_MS, self._schedule_refresh)
 
     def _render_snapshot(self, snapshot: GameSnapshot) -> None:
-        conn_text = "Bağlı" if snapshot.connected else "Bağlı değil (Yerel arayüz)"
-        self.conn_label.configure(text=f"Durum: {conn_text} | Harita: {snapshot.map_name}")
+        if snapshot.connected:
+            self.conn_label.configure(text=f"Durum: Bağlı | Harita: {snapshot.map_name}")
+        else:
+            self.conn_label.configure(text=f"Durum: {snapshot.map_name}")
         self.char_name_var.set(snapshot.character_name)
         self.map_name_var.set(snapshot.map_name)
         x, y = snapshot.character_pos.to_int_tuple()
